@@ -1,12 +1,14 @@
 # mypy: disable - error - code = "no-untyped-def,misc"
 import os
+from contextlib import closing
+import sqlite3
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 
 from app.core.config import RAG_UPLOADS_DIRECTORY
-from app.core.paths import FRONTEND_DIST_DIR, STATIC_DIR
+from app.core.paths import FRONTEND_DIST_DIR, STATIC_DIR, DB_PATH
 from app.api.routes import prediction, npd, rag, llm, documents, research, analysis
 from app.db.init_db import init_database
 
@@ -15,6 +17,15 @@ init_database()
 
 # Define the FastAPI app
 app = FastAPI()
+
+@app.get("/api/health", include_in_schema=False)
+def health():
+    with closing(sqlite3.connect(DB_PATH, timeout=1)) as db:
+        ready = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='demand_forecasting_final'"
+        ).fetchone() is not None
+    return {"status": "ok", "forecast_history": ready}
+
 
 # Configure CORS with streaming support
 app.add_middleware(
@@ -39,15 +50,15 @@ app.add_middleware(
 @app.middleware("http")
 async def disable_buffering(request, call_next):
     response = await call_next(request)
-    if response.headers.get("content-type") == "text/event-stream":
+    if response.headers.get("content-type", "").startswith("text/event-stream"):
         response.headers["X-Accel-Buffering"] = "no"
         response.headers["Cache-Control"] = "no-cache"
     return response
 
 # Mount uploads directory for file access
 uploads_path = os.path.abspath(RAG_UPLOADS_DIRECTORY)
-if os.path.exists(uploads_path):
-    app.mount("/uploads", StaticFiles(directory=uploads_path), name="uploads")
+os.makedirs(uploads_path, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=uploads_path), name="uploads")
 
 # Mount static directory for HTML files
 static_path = str(STATIC_DIR)
@@ -94,8 +105,7 @@ if frontend_path.is_dir() and (frontend_path / "index.html").is_file():
         index_file = frontend_path / "index.html"
         return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
 else:
-    print(f"⚠️  Frontend build not found at {frontend_path}")
-    print("   Run 'npm run build' in the frontend directory to build the frontend.")
+    print("Frontend served separately")
     
     @app.get("/")
     async def frontend_not_built():

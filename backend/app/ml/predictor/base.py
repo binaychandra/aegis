@@ -64,6 +64,8 @@ class BasePredictor:
         model_file = os.path.join(self.model_path, f'rf_model_{category_lower}.pkl')
         with open(model_file, 'rb') as f:
             self.rf_model = pickle.load(f)
+        # A single forecast is a small batch. Avoid a thread per CPU per request.
+        self.rf_model.set_params(n_jobs=1, verbose=0)
         
         # Load label encoders
         encoder_file = os.path.join(self.model_path, f'label_encoders_{category_lower}.pkl')

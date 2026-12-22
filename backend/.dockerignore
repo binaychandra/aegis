@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!app/
+!app/**
+!config/
+!config/npd-options.yaml
+!scripts/
+!scripts/import_history.py
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+**/.env*

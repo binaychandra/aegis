@@ -17,6 +17,7 @@ class DataLoader:
         """Initialize data loader."""
         self.engine = None
         self._historical_data = None
+        self._cached_category = None
     
     def load_historical_data(self, category: Optional[str] = None, use_cache: bool = True) -> pd.DataFrame:
         """
@@ -34,20 +35,20 @@ class DataLoader:
         --------
         pd.DataFrame with historical data
         """
-        # Return cached data if available
-        if use_cache and self._historical_data is not None:
-            df = self._historical_data
-            if category:
-                return df[df['category_mdlz'] == category].copy()
-            return df.copy()
-        
-        # Connect to database and load data
+        if use_cache and self._historical_data is not None and self._cached_category == category:
+            return self._historical_data.copy()
+
         if self.engine is None:
             self.engine = get_database_engine()
-        
+
+        # Filter before materializing rows to bound per-forecast memory.
         query = "SELECT * FROM demand_forecasting_final"
-        df = pd.read_sql(query, self.engine)
-        
+        params = {}
+        if category:
+            query += " WHERE category_mdlz = :category"
+            params["category"] = category
+        df = pd.read_sql_query(query, self.engine, params=params)
+
         # Convert date columns from TEXT to datetime (SQLite stores as TEXT)
         date_columns = ['week_date', 'created_at', 'updated_at']
         for col in date_columns:
@@ -57,16 +58,11 @@ class DataLoader:
                 except Exception as e:
                     print(f"Warning: Could not convert {col} to datetime: {e}")
         
-        # Cache all data
         if use_cache:
+            self._cached_category = category
             self._historical_data = df
-        
-        # Filter by category if specified
-        if category:
-            df = df[df['category_mdlz'] == category].copy()
-        
         return df
-    
+
     def get_product_history(self, basecode: str, category: str) -> pd.DataFrame:
         """
         Get historical data for a specific product.

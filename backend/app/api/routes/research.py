@@ -2,10 +2,11 @@
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from app.agents.research_agent import ResearchAgent, ResearchRequest, ResearchResponse
+from app.agents.research_agent import ResearchRequest, ResearchResponse
 from app.agents.research_agent.config import ResearchError
 import json
 import logging
+import asyncio
 
 router = APIRouter(prefix="/api", tags=["research"])
 
@@ -16,12 +17,13 @@ def get_agent():
     """Get or create research agent instance."""
     global research_agent
     if research_agent is None:
+        from app.agents.research_agent.agent import ResearchAgent
         research_agent = ResearchAgent()
     return research_agent
 
 
 @router.post("/research", response_model=ResearchResponse)
-async def run_research(request: ResearchRequest):
+def run_research(request: ResearchRequest):
     """
     Execute research and prediction pipeline.
     
@@ -77,7 +79,7 @@ async def run_research(request: ResearchRequest):
 
 
 @router.get("/research/health")
-async def health_check():
+def health_check():
     """Check if research agent is initialized and ready."""
     try:
         agent = get_agent()
@@ -124,7 +126,7 @@ async def stream_research(request: ResearchRequest):
         async def event_generator():
             """Generate SSE formatted events from research stream."""
             try:
-                agent = get_agent()
+                agent = await asyncio.to_thread(get_agent)
                 
                 # Stream research progress
                 async for event in agent.research_stream(

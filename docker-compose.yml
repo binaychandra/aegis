@@ -1,56 +1,43 @@
 services:
-  # Backend API Service
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: aegis_backend
-    env_file:
-      - ./backend/.env
+    build: ./backend
+    restart: unless-stopped
     environment:
-      - PYTHONUNBUFFERED=1
-      - PYTHONDONTWRITEBYTECODE=1
+      ENVIRONMENT: production
+      DEBUG: "false"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o}
+      OPENROUTER_EMBEDDING_MODEL: ${OPENROUTER_EMBEDDING_MODEL:-openai/text-embedding-3-small}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
     volumes:
-      # Persist SQLite database (mount just the db file, not the entire directory)
       - sqlite_data:/app/data
-      # Persist uploaded files
       - uploads_data:/app/backend/storage/uploads
-      # Mount .env file for development (optional)
-      - ./backend/.env:/app/backend/.env:ro
-    ports:
-      - "8000:8000"
-    networks:
-      - aegis_network
-    restart: unless-stopped
+      - chroma_data:/app/backend/storage/chroma_rag_db
     healthcheck:
-      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/docs')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
       interval: 30s
-      timeout: 10s
+      timeout: 5s
       retries: 3
-      start_period: 40s
+      start_period: 45s
+      start_interval: 5s
 
-  # Frontend Service (Nginx)
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: aegis_frontend
-    ports:
-      - "3000:80"
-    depends_on:
-      - backend
-    networks:
-      - aegis_network
+    build: ./frontend
     restart: unless-stopped
-    environment:
-      - VITE_API_URL=http://localhost:8000
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
 
 volumes:
   sqlite_data:
-    driver: local
   uploads_data:
-    driver: local
-
-networks:
-  aegis_network:
-    driver: bridge
+  chroma_data:

@@ -42,7 +42,7 @@ const Overview: React.FC = () => {
   const stats = [
     ['4', 'Local forecast models', 'Biscuit, chocolate, cheese, gum & candy'],
     ['3', 'Chat modes', 'Research · Database · Documents'],
-    ['2', 'External services', 'Azure OpenAI and Tavily'],
+    ['2', 'External services', 'OpenRouter and Tavily'],
     ['1', 'Container', 'API and UI together on port 8000'],
   ];
   const capabilities = [
@@ -114,7 +114,7 @@ const Overview: React.FC = () => {
 const stack = [
   ['Frontend', 'React 19, TypeScript, Vite, Tailwind CSS, React Router, Recharts, Chart.js, react-markdown'],
   ['Backend', 'FastAPI, Uvicorn, Pydantic, SQLAlchemy, SQLite'],
-  ['AI & retrieval', 'Azure OpenAI, LangChain, LangGraph, ChromaDB, MarkItDown, Tavily'],
+  ['AI & retrieval', 'OpenRouter, LangChain, LangGraph, ChromaDB, MarkItDown, Tavily'],
   ['Machine learning', 'scikit-learn Random Forest, pandas, cosine-similarity matching'],
 ];
 
@@ -224,21 +224,20 @@ const DataAndApis: React.FC = () => (
 const Deployment: React.FC = () => {
   const pipeline = [
     ['1', 'Build the UI', 'Vite compiles the React app to static files (frontend/dist).'],
-    ['2', 'Package', 'A Python 3.12 image holds the backend, trained models, SQLite database and the built UI.'],
-    ['3', 'Serve', 'Uvicorn runs app.main:app on port 8000, serving /api/*, /docs, /uploads and the single-page app.'],
+    ['2', 'Package', 'The Python image contains FastAPI and the trained models. Named volumes persist SQLite, Chroma and uploaded files.'],
+    ['3', 'Serve', 'Nginx serves the UI on port 8080 and forwards API calls and streaming responses to the private backend on port 8000.'],
   ];
   const run = [
-    ['Local development', 'Backend: uvicorn app.main:app --reload --port 8000. Frontend: npm run dev (http://localhost:5173).'],
-    ['Single container', 'docker build -t aegis . then run with --env-file backend/.env, publishing port 8000 and mounting volumes for /app/data and uploads.'],
-    ['Docker Compose', 'docker compose up -d --build starts the API on :8000 and an nginx frontend on :3000 with persistent volumes.'],
-    ['Azure', 'GitHub Actions builds and pushes the image to Azure Container Registry; run it on App Service with WEBSITES_PORT=8000 and mount Azure Files at /app/data to keep the database.'],
+    ['Local development', 'Start Uvicorn from backend and run npm run dev from frontend.'],
+    ['Local Compose', 'Use docker-compose.yml with docker-compose.local.yml to serve Aegis on localhost port 3000.'],
+    ['Coolify', 'Choose the Docker Compose build pack and route your domain to frontend port 8080. Import historical data once using the README instructions.'],
   ];
 
   return (
     <div className="space-y-8">
       <section>
-        <SectionTitle eyebrow="Packaging" title="Single-container deployment">
-          The root Dockerfile produces one image that contains both the API and the web app.
+        <SectionTitle eyebrow="Packaging" title="Docker Compose deployment">
+          Coolify builds the frontend and backend from separate Dockerfiles.
         </SectionTitle>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {pipeline.map(([n, title, text]) => (
@@ -267,7 +266,7 @@ const Deployment: React.FC = () => {
         </section>
         <section>
           <SectionTitle eyebrow="Configuration" title="Environment variables">
-            Set in backend/.env locally, or as application settings in Azure. Never commit this file.
+            Set in backend/.env locally, or as runtime environment variables in Coolify. Never commit this file.
           </SectionTitle>
           <div className="card divide-y divide-line">
             {configVars.map(([name, text]) => (

@@ -82,13 +82,13 @@ const tiers: Tier[] = [
   {
     layer: 'Data',
     title: 'Data & external services',
-    subtitle: 'Local storage inside the container, two outside APIs',
+    subtitle: 'Persistent volumes and two external APIs',
     cols: 'xl:grid-cols-5',
     nodes: [
       { icon: Database, name: 'SQLite', note: 'aegis_database.db' },
       { icon: Boxes, name: 'ChromaDB', note: 'Document vectors' },
       { icon: FolderOpen, name: 'File storage', note: 'Uploads & reports' },
-      { icon: Cloud, name: 'Azure OpenAI', note: 'Chat & embeddings', external: true },
+      { icon: Cloud, name: 'OpenRouter', note: 'Chat & embeddings', external: true },
       { icon: Globe, name: 'Tavily', note: 'Web search', external: true },
     ],
   },
@@ -129,8 +129,7 @@ const ArchitectureDiagram: React.FC = () => (
       </React.Fragment>
     ))}
     <p className="text-xs text-muted pt-2">
-      Dashed boxes are services outside the container. Demand forecasts never leave the backend; only chat,
-      research and embeddings call Azure OpenAI or Tavily.
+      Dashed boxes mark external services. Forecasts run locally. Research sends forecast summaries to OpenRouter for analysis.
     </p>
   </div>
 );

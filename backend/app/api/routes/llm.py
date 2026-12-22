@@ -8,7 +8,6 @@ from app.schemas import LLMQueryRequest, LLMQueryResponse
 from app.dependencies import get_llm_service, get_rag_service
 from app.llm.llm_operations import get_llm_response_stream
 from app.llm.prompts import RAG_ANSWER_PROMPT, GENERAL_CHAT_PROMPT
-from app.agents.sql_agent import query_database
 
 router = APIRouter(prefix="/api/llm", tags=["llm"])
 
@@ -110,6 +109,8 @@ async def llm_database_stream(request: LLMQueryRequest):
     """
     async def generate_response():
         try:
+            from app.agents.sql_agent import query_database
+
             # The SQL agent is blocking (several LLM calls); run it off the event loop
             result = await asyncio.to_thread(query_database, request.question)
             

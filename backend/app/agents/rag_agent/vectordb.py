@@ -5,26 +5,10 @@ import uuid
 from functools import cached_property
 from pathlib import Path
 from typing import List, Dict, Any
-import nltk
-import tiktoken
-
-# Document processing
-from markitdown import MarkItDown
-
-# Vector database
-import chromadb
-from chromadb.config import Settings
 
 # SSL certificate handling
 import truststore
 truststore.inject_into_ssl()
-
-# Download required NLTK data
-try:
-    nltk.data.find('tokenizers/punkt')
-except LookupError:
-    print("📥 Downloading NLTK punkt tokenizer...")
-    nltk.download('punkt')
 
 class DocumentExtractor:
     """
@@ -33,7 +17,12 @@ class DocumentExtractor:
     """
     
     def __init__(self, enable_plugins=False):
-        self.md = MarkItDown(enable_plugins=enable_plugins)
+        self.enable_plugins = enable_plugins
+
+    @cached_property
+    def md(self):
+        from markitdown import MarkItDown
+        return MarkItDown(enable_plugins=self.enable_plugins)
     
     def extract_from_file(self, file_path: str) -> Dict[str, Any]:
         """Extract text from a local file."""
@@ -103,6 +92,7 @@ class SemanticChunker:
 
     @cached_property
     def encoding(self):
+        import tiktoken
         # Retrieval doesn't need to download a tokenizer. Load it on first upload.
         try:
             return tiktoken.encoding_for_model(self.model.split("/")[-1])
@@ -116,6 +106,7 @@ class SemanticChunker:
     def split_by_sentences(self, text: str) -> List[str]:
         """Split text into sentences using NLTK."""
         try:
+            import nltk
             sentences = nltk.sent_tokenize(text)
             return sentences
         except Exception:
@@ -319,6 +310,7 @@ class RAGVectorStore:
         os.makedirs(persist_directory, exist_ok=True)
         
         # Initialize persistent ChromaDB client
+        import chromadb
         self.client = chromadb.PersistentClient(path=persist_directory)
         
         # Setup embedding function

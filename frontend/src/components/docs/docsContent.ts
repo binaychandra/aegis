@@ -63,7 +63,7 @@ export const flows: Flow[] = [
     steps: [
       { layer: 'Agent', title: 'Plan searches', detail: 'The LLM turns the question into a few diverse web-search queries.' },
       { layer: 'External', title: 'Search the web', detail: 'Tavily returns pages and images for each query.' },
-      { layer: 'Agent', title: 'Write the report', detail: 'Azure OpenAI synthesises a cited markdown report, saved to uploads/ and viewable at /report/{file}.' },
+      { layer: 'Agent', title: 'Write the report', detail: 'OpenRouter synthesises a cited markdown report, saved to uploads/ and viewable at /report/{file}.' },
       { layer: 'Agent', title: 'Propose scenarios', detail: 'Three product configurations are generated, constrained to the allowed options in npd-options.yaml.' },
       { layer: 'ML', title: 'Forecast scenarios', detail: 'Each scenario runs through the same local predictor and is saved to SQLite as created by "Agent".' },
       { layer: 'Frontend', title: 'Stream progress', detail: 'Each step is pushed to the chat as a server-sent event; the closing analysis is streamed line by line.' },
@@ -81,7 +81,7 @@ export const flows: Flow[] = [
       { layer: 'Frontend', title: 'Ask a question', detail: 'The chat posts the question with use_rag = true and collection = documents.' },
       { layer: 'Data', title: 'Retrieve context', detail: 'The question is embedded and the closest chunks are fetched from ChromaDB (up to 7).' },
       { layer: 'API', title: 'Build the prompt', detail: 'Chunks and their sources are inserted into the RAG prompt. With no matches, it falls back to a general answer.' },
-      { layer: 'External', title: 'Generate', detail: 'Azure OpenAI streams the answer token by token.' },
+      { layer: 'External', title: 'Generate', detail: 'OpenRouter streams the answer token by token.' },
       { layer: 'Frontend', title: 'Render', detail: 'Markdown is rendered live as chunks arrive; the cited sources are sent first.' },
     ],
     result: 'A streamed, source-grounded answer.',
@@ -95,7 +95,7 @@ export const flows: Flow[] = [
     endpoints: ['POST /api/llm/database/answer/stream (SSE)'],
     steps: [
       { layer: 'Agent', title: 'Inspect the schema', detail: 'The SQL agent lists the SQLite tables and loads the relevant table schemas.' },
-      { layer: 'External', title: 'Write the query', detail: 'Azure OpenAI drafts a read-only SQL query (limited to 50 rows by default).' },
+      { layer: 'External', title: 'Write the query', detail: 'OpenRouter drafts a read-only SQL query (limited to 50 rows by default).' },
       { layer: 'Agent', title: 'Check and run', detail: 'A second LLM pass reviews the query for common mistakes, then it executes against SQLite.' },
       { layer: 'Agent', title: 'Explain', detail: 'The result is turned into a plain-language answer; the agent is reused between questions.' },
       { layer: 'Frontend', title: 'Stream', detail: 'The finished answer is streamed to the chat in small chunks.' },
@@ -113,7 +113,7 @@ export const flows: Flow[] = [
       { layer: 'Frontend', title: 'Upload', detail: 'A PDF, DOCX, PPTX or text file (or a URL) is sent with a target collection.' },
       { layer: 'API', title: 'Extract text', detail: 'MarkItDown converts the file or web page to markdown text.' },
       { layer: 'API', title: 'Chunk', detail: 'Text is split by paragraph, then sentence, into ~400-token chunks with a 50-token overlap.' },
-      { layer: 'External', title: 'Embed', detail: 'Azure OpenAI creates an embedding per chunk (text-embedding-3-small).' },
+      { layer: 'External', title: 'Embed', detail: 'OpenRouter creates an embedding per chunk (text-embedding-3-small).' },
       { layer: 'Data', title: 'Store', detail: 'Vectors go to ChromaDB, the original file to uploads/, and its metadata to the SQLite documents table.' },
     ],
     result: 'The document appears in the Knowledge Base and is available to chat.',
@@ -131,8 +131,8 @@ export const solutionStages: SolutionStage[] = [
   {
     area: 'Top row',
     title: 'Delivery pipeline',
-    description: 'Developers push code to GitHub. GitHub Actions builds a Docker image, which is deployed to Azure App Service.',
-    inBuild: 'The workflow in .github/workflows builds the root Dockerfile and pushes the image to Azure Container Registry; App Service runs that image on port 8000.',
+    description: 'Developers push code to GitHub. Coolify builds both images from the repository.',
+    inBuild: 'Docker Compose connects the Nginx frontend on port 8080 to FastAPI on port 8000.',
   },
   {
     area: 'Left',
@@ -167,7 +167,7 @@ export const solutionStages: SolutionStage[] = [
   {
     area: 'Bottom',
     title: 'Agent orchestrator',
-    description: 'LangGraph and LangChain coordinate three agents, using Azure OpenAI for reasoning and ChromaDB for retrieval. The user picks which one to talk to.',
+    description: 'LangGraph and LangChain coordinate three agents, using OpenRouter for reasoning and ChromaDB for retrieval. The user picks which one to talk to.',
     inBuild: 'Chat modes: NPD Research, Database and Documents. They run as separate LangGraph pipelines inside the backend.',
   },
   {
@@ -186,19 +186,19 @@ export const solutionStages: SolutionStage[] = [
     area: 'Bottom · row 3',
     title: 'RAG agent',
     description: 'Ingests PDFs and other documents by chunking and embedding them into a vector store, then retrieves relevant chunks to ground answers.',
-    inBuild: 'MarkItDown extraction, ~400-token chunks, Azure OpenAI embeddings, ChromaDB storage; answers cite their sources.',
+    inBuild: 'MarkItDown extraction, ~400-token chunks, OpenRouter embeddings, ChromaDB storage; answers cite their sources.',
   },
   {
     area: 'Far right',
     title: 'LLM service',
     description: 'The language-model platform that the agents call for reasoning, generation and embeddings.',
-    inBuild: 'Azure OpenAI (chat and embeddings). Microsoft Fabric appears in the diagram but is not used by the code.',
+    inBuild: 'OpenRouter (chat and embeddings). Microsoft Fabric appears in the diagram but is not used by the code.',
   },
 ];
 
 export const diagramDifferences = [
   ['Database', 'The diagram shows a PostgreSQL server. The current build uses a SQLite file with the same role.'],
-  ['LLM platform', 'The diagram lists Microsoft Fabric next to Azure OpenAI. Only Azure OpenAI is called today.'],
+  ['LLM platform', 'The diagram lists Microsoft Fabric next to OpenRouter. Only OpenRouter is called today.'],
   ['Model training', 'Training and view creation are offline steps. The running app only loads the finished models and never calls out for predictions.'],
   ['Dashboard data', 'The Dashboard and Products pages are prototypes with sample data; forecasting, chat and the Knowledge Base use live data.'],
 ];
@@ -216,7 +216,7 @@ export const features: Feature[] = [
   { name: 'Dashboard', route: '/dashboard', description: 'Portfolio KPIs, product sales trend, retailer distribution, trending news and best-performing products.', backedBy: 'Sample data (UI prototype)', live: false },
   { name: 'Products', route: '/products', description: 'Browse the product catalogue with attributes and customer reviews.', backedBy: 'Sample data (UI prototype)', live: false },
   { name: 'NPD Section', route: '/npd', description: 'Create new product concepts, run demand forecasts, and review saved NPD products with charts, retailer split and similar products.', backedBy: 'Local ML models + SQLite', live: true },
-  { name: 'Chat', route: '/chat', description: 'Three modes: NPD Research (web research and forecasts), Database (plain-English SQL) and Documents (RAG). Requires Agent Mode in the sidebar.', backedBy: 'Azure OpenAI, Tavily, ChromaDB, SQLite', live: true },
+  { name: 'Chat', route: '/chat', description: 'Three modes: NPD Research (web research and forecasts), Database (plain-English SQL) and Documents (RAG). Requires Agent Mode in the sidebar.', backedBy: 'OpenRouter, Tavily, ChromaDB, SQLite', live: true },
   { name: 'Knowledge Base', route: '/knowledge-base', description: 'Upload files or URLs into collections, browse indexed documents and delete them.', backedBy: 'ChromaDB + SQLite', live: true },
   { name: 'Chat History', route: '/chat-history', description: 'Overview of previous conversations.', backedBy: 'Sample data (UI prototype)', live: false },
 ];
@@ -242,9 +242,9 @@ export const apiGroups: { group: string; items: [string, string, string][] }[] =
 ];
 
 export const configVars: [string, string][] = [
-  ['AZURE_OPENAI_ENDPOINT / _API_KEY', 'Azure OpenAI access (required)'],
-  ['AZURE_OPENAI_DEPLOYMENT / _MODEL', 'Chat model deployment'],
-  ['AZURE_OPENAI_EMBEDDING_DEPLOYMENT', 'Embedding model for the Knowledge Base'],
+  ['OPENROUTER_API_KEY', 'OpenRouter access (required)'],
+  ['OPENROUTER_MODEL', 'Chat model deployment'],
+  ['OPENROUTER_EMBEDDING_MODEL', 'Embedding model for the Knowledge Base'],
   ['TAVILY_API_KEY', 'Web search for the research agent'],
   ['RAG_PERSIST_DIRECTORY / RAG_UPLOADS_DIRECTORY', 'Where vectors and uploads are stored'],
   ['RAG_CHUNK_SIZE / RAG_OVERLAP_SIZE', 'Chunking in tokens (400 / 50)'],

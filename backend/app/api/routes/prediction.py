@@ -1,7 +1,6 @@
 """Prediction API endpoints."""
 from fastapi import APIRouter
 
-from app.ml.predictor import predict_demand
 from app.schemas import PredictRequest, SingleProductRequest
 from app.db.npd import save_npd_complete_data
 
@@ -19,6 +18,8 @@ def process_prediction_logic(products: list, created_by: str = "User") -> list:
     Returns:
         List of prediction results with npd_id
     """
+    from app.ml.predictor import predict_demand
+
     results = []
     
     # Map category to prediction category code
@@ -98,6 +99,8 @@ def predict_single_product(request: SingleProductRequest):
     Test endpoint for predicting a single product.
     Use this in Swagger UI to test predictions.
     """
+    from app.ml.predictor import predict_demand
+
     try:
         # Map category to prediction category code
         category_map = {
@@ -134,7 +137,6 @@ def predict_single_product(request: SingleProductRequest):
             forecast_type='monthly'
         )
 
-        print(pred_result)
         
         return {
             "success": True,

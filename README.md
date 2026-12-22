@@ -35,7 +35,7 @@ All model predictions run **locally** inside the backend using the pickled model
           External: OpenRouter (GPT-4o, embeddings), Tavily
 ```
 
-In production a single container serves both the API and the built React app on port 8000.
+In production Nginx serves React and proxies same-origin requests to the private FastAPI service. See [Coolify deployment](#coolify-deployment).
 
 ---
 
@@ -43,12 +43,10 @@ In production a single container serves both the API and the built React app on 
 
 ```
 .
-├── Dockerfile                 # Single-container build (frontend build + backend runtime)
-├── docker-compose.yml         # Two-container local setup (backend + nginx frontend)
-├── push-to-acr.ps1            # Tag & push the local image to Azure Container Registry
-├── .github/workflows/
-│   └── docker-build-push.yml  # CI: build & push image to ACR
+├── docker-compose.yml         # Coolify production stack
+├── docker-compose.local.yml   # Optional loopback port for local use
 ├── backend/
+│   ├── Dockerfile                 # Python API and trained models
 │   ├── app/                       # Python package (run with `uvicorn app.main:app`)
 │   │   ├── main.py                # FastAPI entry point (API + static frontend)
 │   │   ├── dependencies.py        # Lazy RAG / LLM service singletons
@@ -100,8 +98,8 @@ In production a single container serves both the API and the built React app on 
 
 ## Prerequisites
 
-- Python 3.12
-- Node.js 20+
+- Python 3.13
+- Node.js 24
 - OpenRouter API key for chat and document embeddings
 - Tavily API key (research agent)
 - Docker (optional, for container builds)
@@ -132,7 +130,7 @@ Copy-Item .env.example .env
 
 Frontend: `frontend/.env.development` sets `VITE_API_BASE_URL=http://localhost:8000`. In production it is empty, so the UI calls the same origin.
 
-> Never commit `backend/.env`. In Azure, set these as App Service settings or Key Vault references.
+> Never commit `backend/.env`. In Coolify, set secrets as runtime variables on the Compose resource.
 
 ---
 
@@ -268,55 +266,54 @@ Vector embeddings live in ChromaDB (`RAG_PERSIST_DIRECTORY`). Uploaded files and
 
 ---
 
-## Docker
+## Coolify deployment
 
-### Single container (recommended)
+1. Create an application from this Git repository. Choose the **Docker Compose** build pack, repository root as base directory and `/docker-compose.yml` as the Compose file. The two Dockerfiles use their own build contexts. Use a current Docker Engine (25+) and Compose (2.20.2+) for health-check start intervals.
+2. Assign the domain to **frontend** only, e.g. `https://aegis.example.com:8080`. Coolify routes HTTPS to the internal Nginx port. Keep **backend** private. Neither service publishes a host port. See [Coolify Compose routing](https://coolify.io/docs/knowledge-base/docker/compose).
+3. Set runtime variables `OPENROUTER_API_KEY` for chat and embeddings and `TAVILY_API_KEY` for NPD Research. To match a local chat model, copy its `OPENROUTER_MODEL` ID as well. Defaults are `openai/gpt-4o` and `OPENROUTER_EMBEDDING_MODEL=openai/text-embedding-3-small`. Keep secrets out of build arguments. The UI uses relative URLs.
+4. **Restrict access before exposing the domain.** Aegis has no built-in sign-in. Use a private network or an authenticated access proxy for the entire site, including uploads, API routes and paid agent calls.
+5. Deploy one instance of each service. Check `/healthz` for Nginx and `/api/health` for the API. On an empty volume the API returns `"forecast_history": false`. Import the history below before using prediction or database chat.
 
-The root `Dockerfile` builds the frontend, installs the backend and copies in `backend/storage/aegis_database.db`. It serves everything on port 8000.
+### First deployment only
 
-```powershell
-docker build -t aegis:latest .
-docker run -d --name aegis -p 8000:8000 --env-file backend/.env `
-  -v aegis-data:/app/data -v aegis-uploads:/app/backend/storage/uploads aegis:latest
+The Git checkout includes the trained models. Historical data must come from a trusted Aegis SQLite database. If you already have a current `backend/storage/aegis-history.db`, skip the export. Otherwise, from the repository root on the machine containing `backend/storage/aegis_database.db`, generate a private, history-only database using the backend Python environment.
+
+```sh
+(cd backend && .venv/bin/python -m scripts.export_history)
 ```
 
-Open http://localhost:8000. Useful commands: `docker logs -f aegis`, `docker exec -it aegis bash`.
+This creates `backend/storage/aegis-history.db` and refuses to overwrite an existing export. The export omits uploads, vector data, document records and previous NPD predictions. Keep it private. Find the backend container name in Coolify or with `docker ps` on the deployment host. Replace the host and container name below. Run from the local repository root with SSH access to Docker on that host.
 
-### Docker Compose (two containers)
-
-```powershell
-docker compose up -d --build
+```sh
+ssh deploy@your-server 'docker exec -i BACKEND_CONTAINER python -m scripts.import_history' \
+  < backend/storage/aegis-history.db
 ```
 
-The backend runs on http://localhost:8000 and the nginx frontend on http://localhost:3000. Named volumes `sqlite_data` and `uploads_data` persist the data.
+The importer streams the backup to temporary storage, copies the historical tables in one transaction, creates a category index and refuses to replace existing tables. Allow space for both the backup and the new database. Confirm `/api/health` shows `"forecast_history": true`. Import before first use of the SQL agent, which caches its schema. Redeploy the backend if that agent was already used.
 
----
+### Local Compose
 
-## Deploying to Azure
+From the repository root, use the local override to bind the frontend only to localhost. The second command is needed once per fresh volume, after generating the export above.
 
-**Push the image to ACR:**
-
-```powershell
-docker build -t aegis:latest .
-.\push-to-acr.ps1 -AcrName <your-acr-name> -Version v1.0.0
+```sh
+docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.local.yml up -d --build --wait
+docker compose -f docker-compose.yml -f docker-compose.local.yml exec -T backend python -m scripts.import_history < backend/storage/aegis-history.db
+curl -fsS http://127.0.0.1:3000/api/health
 ```
 
-**CI:** `.github/workflows/docker-build-push.yml` builds and pushes to ACR on pushes to `main`/`develop`. Set the `ACR_USERNAME` and `ACR_PASSWORD` repository secrets, and update `ACR_NAME`/`ACR_LOGIN_SERVER` in the workflow.
+Open http://127.0.0.1:3000. Set `AEGIS_PORT` to change the local port. Stop with `docker compose -f docker-compose.yml -f docker-compose.local.yml down`. Keep the volumes when stopping or redeploying.
 
-**App Service (Linux container):**
+### Operations and sizing
 
-```bash
-az webapp create --name <app> --resource-group <rg> --plan <plan> \
-  --deployment-container-image-name <acr>.azurecr.io/aegis:latest
-az webapp config appsettings set --name <app> --resource-group <rg> \
-  --settings WEBSITES_PORT=8000 OPENROUTER_API_KEY=... TAVILY_API_KEY=...
-# Optional: mount Azure Files at /app/data to persist the SQLite DB
-az webapp config storage-account add --name <app> --resource-group <rg> \
-  --custom-id sqlitedata --storage-type AzureFiles --account-name <storage> \
-  --share-name aegis-sqlite-data --mount-path /app/data
-```
+| Volume | Container path | Contents |
+|---|---|---|
+| `sqlite_data` | `/app/data` | Forecast history, products and metadata |
+| `uploads_data` | `/app/backend/storage/uploads` | Uploaded files and research reports |
+| `chroma_data` | `/app/backend/storage/chroma_rag_db` | Vector collections |
 
-If you deploy to a new hostname, add it to the CORS `allow_origins` list in `backend/app/main.py`.
+Back up all three volumes together with writes paused. The history export alone cannot restore the application. The backend runs as UID 10001 and requires write access to these paths. Nginx runs unprivileged, accepts uploads up to 50 MiB and allows 600 seconds between upstream reads for long research requests.
+
+Use one Uvicorn worker with local SQLite and embedded Chroma. Heavy libraries load on first use, so cold requests take longer. Monitor memory during concurrent forecasts and document indexing before setting resource limits. The backend image pins direct dependencies, including scikit-learn 1.7.2 for compatibility with the saved forests.
 
 ---
 
@@ -326,6 +323,6 @@ If you deploy to a new hostname, add it to the CORS `allow_origins` list in `bac
 |---------|-----|
 | Chat or embeddings fail | Check `OPENROUTER_API_KEY` and model IDs in `backend/.env` |
 | Prediction errors about missing table | Make sure `aegis_database.db` contains `demand_forecasting_final` |
-| Research agent SSL errors (corporate proxy) | Use `truststore` alone to avoid duplicate TLS handlers. In Docker the CA bundle env vars are set in the `Dockerfile` |
-| UI not loading from the backend | Run `npm run build` so that `frontend/dist` exists (Docker does this automatically) |
+| Research agent SSL errors (corporate proxy) | Use `truststore` alone and install your organization’s CA in the image if needed. |
+| UI not loading from the backend | For Compose use the frontend domain. For standalone Uvicorn run `npm run build` in `frontend/` first. |
 | CORS errors | Add your origin to `allow_origins` in `backend/app/main.py` |

@@ -1,6 +1,9 @@
 from typing import List, Dict, Any
 
-from openai import OpenAI
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openai import OpenAI
 
 from app.core.config import (
     OPENROUTER_API_KEY,
@@ -12,12 +15,13 @@ from app.core.config import (
 _client = None
 
 
-def get_openrouter_client() -> OpenAI:
+def get_openrouter_client() -> "OpenAI":
     """Get or create the shared OpenRouter client."""
     global _client
     if _client is None:
         if not OPENROUTER_API_KEY:
             raise ValueError("Set OPENROUTER_API_KEY in the environment or backend/.env")
+        from openai import OpenAI
         _client = OpenAI(
             base_url=OPENROUTER_BASE_URL,
             api_key=OPENROUTER_API_KEY,

@@ -1,0 +1,4 @@
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:${AEGIS_PORT:-3000}:8080"
