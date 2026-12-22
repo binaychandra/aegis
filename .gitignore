@@ -1,0 +1,76 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.local
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Python environments, build output and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Node, Vite and TypeScript
+node_modules/
+.vite/
+.vite-temp/
+.npm/
+.pnpm-store/
+.eslintcache
+*.tsbuildinfo
+dist/
+dist-ssr/
+build/
+coverage/
+
+# Local datasets, SQLite, Chroma, uploaded documents and research reports
+# Keep the trained models and encoders in backend/app/ml/artifacts/ available.
+/backend/datasets/
+/backend/storage/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite*-journal
+*.sqlite*-shm
+*.sqlite*-wal
+
+# Logs, process files and local Docker overrides
+logs/
+*.log
+*.pid
+*.pid.lock
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

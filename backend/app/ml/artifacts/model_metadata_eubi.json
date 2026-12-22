@@ -1,0 +1,42 @@
+{
+  "category": "EUBI",
+  "target": "sell_in",
+  "n_features": 40,
+  "n_samples_train": 13356,
+  "n_samples_test": 3339,
+  "metrics": {
+    "train": {
+      "mae": 1320.6247843143724,
+      "rmse": 3660.6042692828446,
+      "r2": 0.28980377875090746,
+      "mape": 2437.2593164512823
+    },
+    "test": {
+      "mae": 1699.3461439908403,
+      "rmse": 4820.123722756373,
+      "r2": -0.02297955836713017,
+      "mape": 2927.1413741408114
+    }
+  },
+  "model_params": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": 20,
+    "max_features": 1.0,
+    "max_leaf_nodes": null,
+    "max_samples": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 5,
+    "min_samples_split": 10,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 100,
+    "n_jobs": -1,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 1,
+    "warm_start": false
+  },
+  "trained_at": "2025-11-20 18:47:47"
+}

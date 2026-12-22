@@ -1,0 +1,41 @@
+{
+  "category": "EUGC",
+  "trained_at": "2025-11-20 19:11:12",
+  "n_samples_train": 9497,
+  "n_samples_test": 2375,
+  "n_features": 43,
+  "model_params": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": 20,
+    "max_features": 1.0,
+    "max_leaf_nodes": null,
+    "max_samples": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 5,
+    "min_samples_split": 10,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 100,
+    "n_jobs": -1,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 1,
+    "warm_start": false
+  },
+  "metrics": {
+    "train": {
+      "mae": 1299.9639236312623,
+      "rmse": 3789.7218309039604,
+      "r2": 0.32080370950954673,
+      "mape": 5967.819710259632
+    },
+    "test": {
+      "mae": 1533.520109317497,
+      "rmse": 3022.4432114992023,
+      "r2": -0.047264797520487845,
+      "mape": 3579.015795133484
+    }
+  }
+}

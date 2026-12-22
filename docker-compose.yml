@@ -1,0 +1,56 @@
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aegis_backend
+    env_file:
+      - ./backend/.env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      # Persist SQLite database (mount just the db file, not the entire directory)
+      - sqlite_data:/app/data
+      # Persist uploaded files
+      - uploads_data:/app/backend/storage/uploads
+      # Mount .env file for development (optional)
+      - ./backend/.env:/app/backend/.env:ro
+    ports:
+      - "8000:8000"
+    networks:
+      - aegis_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/docs')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Service (Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aegis_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - aegis_network
+    restart: unless-stopped
+    environment:
+      - VITE_API_URL=http://localhost:8000
+
+volumes:
+  sqlite_data:
+    driver: local
+  uploads_data:
+    driver: local
+
+networks:
+  aegis_network:
+    driver: bridge

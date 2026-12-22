@@ -1,0 +1,24 @@
+{
+  "category": "EUCO",
+  "target": "sell_in",
+  "model_type": "RandomForestRegressor",
+  "n_features": 36,
+  "n_samples_train": 46894,
+  "n_samples_test": 11724,
+  "metrics": {
+    "train": {
+      "mae": 1380.989436324781,
+      "rmse": 4225.9780828320845,
+      "r2": 0.24048145315665193,
+      "mape": 2557.1785049370396
+    },
+    "test": {
+      "mae": 1599.5458858941552,
+      "rmse": 4540.524245468566,
+      "r2": -0.013006996112105762,
+      "mape": 3002.1263159027944
+    }
+  },
+  "trained_at": "2025-11-20 19:02:58",
+  "random_state": 42
+}

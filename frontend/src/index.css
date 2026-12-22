@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --c-canvas: 251 247 242;   --c-surface: 255 255 255;  --c-surface-2: 246 238 228;
+    --c-line: 235 221 203;     --c-ink: 43 26 18;         --c-muted: 125 106 91;
+    --c-cocoa: 107 62 38;      --c-caramel: 181 112 43;   --c-gold: 217 164 65;
+    --c-berry: 194 65 107;     --c-mint: 47 158 116;      --c-danger: 214 69 69;
+    --c-sidebar: 43 26 18;     --c-sidebar-2: 61 36 24;   --c-sidebar-ink: 233 217 196;
+    color-scheme: light;
+    /* legacy vars still referenced inline in some components */
+    --background: rgb(var(--c-canvas)); --text-primary: rgb(var(--c-ink)); --text-secondary: rgb(var(--c-muted));
+    --accent-primary: rgb(var(--c-caramel)); --accent-secondary: rgb(var(--c-gold)); --border-color: rgb(var(--c-line));
+    --card-bg: rgb(var(--c-surface)); --hover-bg: rgb(var(--c-surface-2));
+    --success: rgb(var(--c-mint)); --warning: rgb(var(--c-gold)); --danger: rgb(var(--c-danger));
+  }
+  .dark {
+    --c-canvas: 20 16 13;      --c-surface: 30 24 20;     --c-surface-2: 39 31 26;
+    --c-line: 58 46 38;        --c-ink: 245 237 227;      --c-muted: 179 162 147;
+    --c-cocoa: 168 113 78;     --c-caramel: 224 149 74;   --c-gold: 231 182 90;
+    --c-berry: 236 107 149;    --c-mint: 69 199 149;      --c-danger: 240 106 106;
+    --c-sidebar: 14 11 9;      --c-sidebar-2: 21 17 14;   --c-sidebar-ink: 216 198 178;
+    color-scheme: dark;
+  }
+  body {
+    @apply m-0 bg-canvas text-ink font-sans antialiased;
+    transition: background-color .25s ease, color .25s ease;
+  }
+  h1, h2, h3 { @apply tracking-tight; }
+  ::selection { background: rgb(var(--c-gold) / .35); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--c-line)); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-muted) / .6); }
+}
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-2xl shadow-card; }
+  .card-hover { @apply transition-all duration-300 hover:shadow-lift hover:-translate-y-0.5; }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-[#2B1A12]
+           bg-gold-glow shadow-glow transition-all duration-200 hover:brightness-105 hover:-translate-y-0.5
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel/50 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-ink
+           bg-surface border border-line transition-colors hover:bg-surface-2
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel/40 disabled:opacity-50;
+  }
+  .input {
+    @apply w-full bg-surface border border-line rounded-xl px-3.5 py-2.5 text-ink placeholder:text-muted/70
+           focus:outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/25 transition;
+  }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.16em] text-caramel; }
+  .chip { @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold; }
+}
