@@ -45,7 +45,10 @@ def llm_answer_question_stream(request: LLMQueryRequest):
                     sources = list(set([chunk.get('source', 'Unknown') for chunk in retrieval_result["results"]]))
                     yield f"data: {json.dumps({'type': 'sources', 'sources': sources})}\n\n"
                 else:
-                    prompt = GENERAL_CHAT_PROMPT.format(question=request.question)
+                    message = "No matching documents found. Upload a file in Knowledge Base or select a different collection."
+                    yield f"data: {json.dumps({'type': 'content', 'content': message})}\n\n"
+                    yield 'data: {"type": "done"}\n\n'
+                    return
             else:
                 prompt = GENERAL_CHAT_PROMPT.format(question=request.question)
             

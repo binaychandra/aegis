@@ -70,6 +70,7 @@ const ChatArea: React.FC = () => {
     const [inputValue, setInputValue] = useState('');
     const [hasStarted, setHasStarted] = useState(false);
     const [isStreaming, setIsStreaming] = useState(false);
+    const [documentCollection, setDocumentCollection] = useState('documents');
     const [selectedDirective, setSelectedDirective] = useState<'npd-research' | 'db' | 'docs' | 'data-analysis' | null>('npd-research');
     const [showProgressSteps, setShowProgressSteps] = useState(false);
     const [progressSteps, setProgressSteps] = useState<{type: string, status: 'pending' | 'active' | 'complete', data?: any}[]>([]);
@@ -143,7 +144,7 @@ const ChatArea: React.FC = () => {
             return {
                 endpoint: '/api/llm/answer/stream',
                 question: trimmed,
-                useRag: true,
+                useRag: false,
                 isResearch: false,
                 isDataAnalysis: false
             };
@@ -256,7 +257,7 @@ const ChatArea: React.FC = () => {
         try {
             const requestBody = isResearch 
                 ? { question, created_by: 'Agent' }
-                : { question, collection: 'documents', max_context_chunks: 7, use_rag: useRag };
+                : { question, collection: documentCollection, max_context_chunks: 7, use_rag: useRag };
 
             const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 method: 'POST',
@@ -418,6 +419,8 @@ const ChatArea: React.FC = () => {
         } catch (error) {
             const message = isResearch && error instanceof Error
                 ? `NPD Research: ${error.message}`
+                : selectedDirective === 'docs'
+                ? 'Document search failed. Check the OpenRouter key, embedding model and vector storage in the backend logs.'
                 : 'Sorry, I encountered an error. Please try again.';
             setMessages((prev) =>
                 prev.map((msg) =>
@@ -896,6 +899,20 @@ const ChatArea: React.FC = () => {
                         </div>
                     </div>
 
+                    {selectedDirective === 'docs' && (
+                        <label className="flex items-center gap-2 mb-2 text-xs text-muted">
+                            Search collection
+                            <select className="rounded border border-line bg-surface px-2 py-1 text-ink"
+                                value={documentCollection} disabled={isStreaming}
+                                onChange={e => setDocumentCollection(e.target.value)}>
+                                <option value="documents">Documents (General)</option>
+                                <option value="urls">URLs</option>
+                                <option value="code">Code</option>
+                                <option value="research">Research</option>
+                                <option value="support">Support</option>
+                            </select>
+                        </label>
+                    )}
                     {/* Input Box */}
                     <div className={`
                         w-full relative card transition-all duration-200 focus-within:border-caramel focus-within:shadow-lift

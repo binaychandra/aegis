@@ -5,6 +5,7 @@ Handles all RAG-related business logic for document processing and querying.
 
 import os
 import shutil
+from tempfile import NamedTemporaryFile
 from datetime import datetime
 from typing import Dict, Any, List
 from pathlib import Path
@@ -355,10 +356,10 @@ class RAGService:
         Returns:
             Path to saved file
         """
-        temp_file_path = f"./temp_{filename}"
-        with open(temp_file_path, "wb") as f:
+        # The container runs as an unprivileged user with read-only app code.
+        with NamedTemporaryFile(suffix=Path(filename).suffix, delete=False) as f:
             f.write(file_content)
-        return temp_file_path
+        return f.name
     
     def _save_permanent_file(self, temp_path: str, filename: str) -> str:
         """
@@ -372,7 +373,7 @@ class RAGService:
             Path to saved file
         """
         # Create unique filename with timestamp
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         file_ext = Path(filename).suffix
         file_stem = Path(filename).stem
         unique_filename = f"{file_stem}_{timestamp}{file_ext}"

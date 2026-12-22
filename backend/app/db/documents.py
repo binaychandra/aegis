@@ -16,7 +16,7 @@ def insert_document(
     file_size: int = 0,
     file_type: str = 'unknown',
     description: Optional[str] = None
-) -> Optional[int]:
+) -> int:
     """
     Insert document metadata from API response into database.
     
@@ -27,7 +27,7 @@ def insert_document(
         description: Optional description of the document
     
     Returns:
-        document_id: ID of the inserted document, or None if failed
+        document_id: ID of the inserted document, or raise on failure
     """
     conn = None
     cursor = None
@@ -66,7 +66,7 @@ def insert_document(
         if conn:
             conn.rollback()
         print(f"❌ Error inserting document: {e}")
-        return None
+        raise
     finally:
         if cursor:
             cursor.close()
@@ -126,7 +126,7 @@ def get_all_documents(collection: Optional[str] = None, limit: int = 100) -> Lis
         
     except Exception as e:
         print(f"❌ Error retrieving documents: {e}")
-        return []
+        raise
     finally:
         if cursor:
             cursor.close()

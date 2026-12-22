@@ -50,17 +50,18 @@ async def upload_document(
         indexed_at = datetime.now()
         
         try:
-            doc_id = insert_document(
+            insert_document(
                 upload_response=result,
                 file_size=len(content),
                 file_type=file_extension,
                 description=description if description else None
             )
-            print(f"Database insert result: {doc_id}")
-        except Exception as db_error:
-            print(f"Warning: Failed to save to database: {db_error}")
-            # Continue anyway - don't fail the upload if database insert fails
-        
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail="Content was indexed but its document record could not be saved."
+            ) from exc
+
         return UploadResponse(
             success=result["success"],
             message=result["message"],
@@ -107,17 +108,18 @@ def upload_url(request: URLUploadRequest):
         result['file_path'] = request.url
         
         try:
-            doc_id = insert_document(
+            insert_document(
                 upload_response=result,
                 file_size=0,
                 file_type='url',
                 description=request.description
             )
-            print(f"Database insert result for URL: {doc_id}")
-        except Exception as db_error:
-            print(f"Warning: Failed to save URL to database: {db_error}")
-            # Continue anyway - don't fail the upload if database insert fails
-        
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail="Content was indexed but its document record could not be saved."
+            ) from exc
+
         return UploadResponse(
             success=result["success"],
             message=result["message"],

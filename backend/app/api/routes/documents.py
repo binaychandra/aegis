@@ -1,5 +1,6 @@
 """Documents management API endpoints."""
 import os
+from urllib.parse import quote
 from typing import Optional
 from fastapi import APIRouter, HTTPException
 
@@ -24,15 +25,9 @@ async def get_documents(collection: Optional[str] = None, limit: int = 100):
                 doc['view_url'] = doc.get('file_path') or doc.get('filename')
             else:
                 file_path = doc.get('file_path', '')
-                if file_path and file_path.startswith('./uploads/'):
-                    file_url_path = file_path.replace('./uploads/', '')
-                    doc['view_url'] = f"http://localhost:8000/uploads/{file_url_path}"
-                elif file_path:
-                    filename = os.path.basename(file_path)
-                    doc['view_url'] = f"http://localhost:8000/uploads/{filename}"
-                else:
-                    doc['view_url'] = None
-        
+                filename = os.path.basename(file_path) if file_path else None
+                doc['view_url'] = f"/uploads/{quote(filename)}" if filename else None
+
         return {"success": True, "documents": documents, "total": len(documents)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

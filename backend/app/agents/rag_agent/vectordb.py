@@ -392,6 +392,8 @@ class RAGVectorStore:
         try:
             print(f"🔍 Searching for: '{query}'")
             
+            if self.collection.count() == 0:
+                return {"query": query, "results": [], "total_results": 0}
             results = self.collection.query(
                 query_texts=[query],
                 n_results=n_results
@@ -420,7 +422,7 @@ class RAGVectorStore:
             
         except Exception as e:
             print(f"❌ Search error: {e}")
-            return {"query": query, "results": [], "total_results": 0}
+            raise RuntimeError("Document search failed. Check the embedding model and vector storage.") from e
     
     def get_collection_stats(self) -> Dict[str, Any]:
         """Get statistics about the collection."""

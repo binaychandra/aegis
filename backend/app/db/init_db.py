@@ -79,18 +79,39 @@ def init_database():
             );
         """)
         
-        # Create documents table (for RAG)
+        # Early deployments used a text-only schema. Preserve its original
+        # content and metadata, including fields that have no modern equivalent.
+        cursor.execute("BEGIN IMMEDIATE")
+        columns = {row[1] for row in cursor.execute("PRAGMA table_info(documents)")}
+        legacy = "file_name" in columns and "filename" not in columns
+        if legacy:
+            cursor.execute("ALTER TABLE documents RENAME TO documents_legacy")
+
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS documents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                file_name TEXT NOT NULL,
-                content TEXT NOT NULL,
-                upload_date TEXT NOT NULL,
-                chunk_count INTEGER DEFAULT 0,
-                metadata TEXT
-            );
+                filename TEXT NOT NULL,
+                file_path TEXT,
+                file_type TEXT,
+                file_size INTEGER,
+                collection TEXT NOT NULL,
+                status TEXT NOT NULL,
+                description TEXT,
+                chunks_count INTEGER NOT NULL,
+                stats TEXT,
+                error_message TEXT,
+                indexed_at TEXT NOT NULL
+            )
         """)
-        
+        if legacy:
+            cursor.execute("""
+                INSERT INTO documents
+                    (id, filename, collection, status, chunks_count, indexed_at, description)
+                SELECT id, file_name, 'documents', 'failed', COALESCE(chunk_count, 0),
+                       upload_date, 'Legacy record. Upload the original file to index it.'
+                FROM documents_legacy
+            """)
+
         conn.commit()
         print("✅ Database tables initialized successfully")
         

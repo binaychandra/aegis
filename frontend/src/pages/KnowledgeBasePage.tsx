@@ -26,6 +26,7 @@ type FileTypeTab = 'all' | 'pdf' | 'docx' | 'ppt' | 'link';
 
 const KnowledgeBasePage: React.FC = () => {
     const [documents, setDocuments] = useState<Document[]>([]);
+    const [listError, setListError] = useState(false);
     const [selectedTab, setSelectedTab] = useState<FileTypeTab>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set());
@@ -56,31 +57,32 @@ const KnowledgeBasePage: React.FC = () => {
     const fetchDocuments = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/documents`);
-            if (response.ok) {
-                const data = await response.json();
-                if (data.success && data.documents) {
-                    // Transform database documents to match frontend format
-                    const transformedDocs: Document[] = data.documents.map((doc: any) => ({
-                        id: doc.id.toString(),
-                        name: doc.filename,
-                        type: doc.file_type === 'url' ? 'link' : 
-                              doc.file_type === 'pdf' ? 'pdf' :
-                              doc.file_type === 'docx' ? 'docx' :
-                              doc.file_type === 'pptx' ? 'ppt' : 'txt',
-                        size: doc.file_size || 0,
-                        uploadedAt: doc.indexed_at,
-                        uploadedBy: 'User',
-                        status: doc.status as 'indexed' | 'processing' | 'failed' | 'queued',
-                        description: doc.description || '',
-                        chunksCount: doc.chunks_count,
-                        indexedAt: doc.indexed_at,
-                        url: doc.file_type === 'url' ? doc.filename : undefined,
-                        viewUrl: doc.view_url
-                    }));
-                    setDocuments(transformedDocs);
-                }
+            if (!response.ok) throw new Error("Document list unavailable");
+            const data = await response.json();
+            if (data.success && data.documents) {
+                // Transform database documents to match frontend format
+                const transformedDocs: Document[] = data.documents.map((doc: any) => ({
+                    id: doc.id.toString(),
+                    name: doc.filename,
+                    type: doc.file_type === 'url' ? 'link' :
+                          doc.file_type === 'pdf' ? 'pdf' :
+                          doc.file_type === 'docx' ? 'docx' :
+                          doc.file_type === 'pptx' ? 'ppt' : 'txt',
+                    size: doc.file_size || 0,
+                    uploadedAt: doc.indexed_at,
+                    uploadedBy: 'User',
+                    status: doc.status as 'indexed' | 'processing' | 'failed' | 'queued',
+                    description: doc.description || '',
+                    chunksCount: doc.chunks_count,
+                    indexedAt: doc.indexed_at,
+                    url: doc.file_type === 'url' ? doc.filename : undefined,
+                    viewUrl: doc.view_url?.startsWith('/uploads/') ? `${API_BASE_URL}${doc.view_url}` : doc.view_url
+                }));
+                setDocuments(transformedDocs);
+                setListError(false);
             }
         } catch (error) {
+            setListError(true);
             console.error('Failed to fetch documents:', error);
         }
     };
@@ -177,17 +179,19 @@ const KnowledgeBasePage: React.FC = () => {
                 // Upload file
                 const formData = new FormData();
                 formData.append('file', selectedFile);
+                formData.append('collection', selectedCollection);
                 if (fileDescription) {
                     formData.append('description', fileDescription);
                 }
 
-                response = await fetch(`${API_BASE_URL}/api/rag/upload?collection=${selectedCollection}`, {
+                response = await fetch(`${API_BASE_URL}/api/rag/upload`, {
                     method: 'POST',
                     body: formData
                 });
 
                 if (!response.ok) {
-                    throw new Error('Failed to upload file');
+                    const body = await response.json().catch(() => null);
+                    throw new Error(typeof body?.detail === 'string' ? body.detail : 'Failed to upload file');
                 }
 
                 result = await response.json();
@@ -219,7 +223,8 @@ const KnowledgeBasePage: React.FC = () => {
                 });
 
                 if (!response.ok) {
-                    throw new Error('Failed to process URL');
+                    const body = await response.json().catch(() => null);
+                    throw new Error(typeof body?.detail === 'string' ? body.detail : 'Failed to process URL');
                 }
 
                 result = await response.json();
@@ -410,6 +415,11 @@ const KnowledgeBasePage: React.FC = () => {
 
             <div className="max-w-[1600px] mx-auto py-8 px-8 flex flex-col gap-6">
 
+                    {listError && (
+                        <div role="alert" className="text-danger">
+                            Could not load documents. <button className="underline" onClick={fetchDocuments}>Retry</button>
+                        </div>
+                    )}
                     {/* Tabs */}
                     <div className="flex items-center gap-2 border-b border-line">
                         {[
